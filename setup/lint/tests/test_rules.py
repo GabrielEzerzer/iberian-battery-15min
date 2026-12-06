@@ -11,11 +11,6 @@ AST_GREP_MISSING = ("ast-grep is not on PATH. Install it with `uv tool install a
                     "or `pip install ast-grep-cli==0.51.1`, then rerun the tests.")
 
 
-def setUpModule():
-    if shutil.which("ast-grep") is None:
-        raise RuntimeError(AST_GREP_MISSING)
-
-
 def scan_matches(files):
     with tempfile.TemporaryDirectory() as tmp:
         for name, text in files.items():
