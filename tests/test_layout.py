@@ -6,7 +6,6 @@ TOP_LEVEL_FOLDERS = (".github", "setup", "src", "tests")
 TOP_LEVEL_FILES = (
     ".gitattributes",
     ".gitignore",
-    ".lint-baseline.json",
     ".python-version",
     "CITATION.cff",
     "CLAUDE.md",
