@@ -1,12 +1,17 @@
 # Tests for the ib15 import and layer rules: each rule fires on a bad sample and stays quiet on a good one.
+import importlib.util
 import re
 import shutil
 import unittest
+from importlib.machinery import SourceFileLoader
 from pathlib import Path
 
-from test_rules import AST_GREP_MISSING, scan_matches
-
-RULES = Path(__file__).resolve().parent.parent / "rules" / "iberian-battery-15min-layers.yml"
+PACK = Path(__file__).resolve().parent.parent
+RULES = PACK / "rules" / "iberian-battery-15min-layers.yml"
+loader = SourceFileLoader("ratchet", str(PACK / "ratchet"))
+ratchet = importlib.util.module_from_spec(importlib.util.spec_from_loader("ratchet", loader))
+loader.exec_module(ratchet)
+AST_GREP = shutil.which("ast-grep")
 
 CASES = {
     "ib15-layer-omie": (
@@ -104,15 +109,16 @@ ALLOWED_HOME = {
 }
 
 
-def setUpModule():
-    if shutil.which("ast-grep") is None:
-        raise RuntimeError(AST_GREP_MISSING)
+def findings(path, text):
+    added = set(range(1, text.count("\n") + 2))
+    return [tuple(found.split(": ", 1)) for _, _, found in ratchet.rule_findings(AST_GREP, {path: (text, added)})]
 
 
 def rules_hit(path, text):
-    return {m["ruleId"] for m in scan_matches({path: text}) if m["ruleId"].startswith("ib15-")}
+    return {rule for rule, _ in findings(path, text) if rule.startswith("ib15-")}
 
 
+@unittest.skipUnless(AST_GREP, "ast-grep is not on PATH; install it with `pip install ast-grep-cli==0.51.1`")
 class Layers(unittest.TestCase):
     def test_each_rule_fires_on_a_bad_sample(self):
         for rule, (path, bads, _) in CASES.items():
@@ -137,7 +143,7 @@ class Layers(unittest.TestCase):
     def test_messages_say_what_to_do_instead(self):
         for rule, (path, bads, _) in CASES.items():
             with self.subTest(rule=rule):
-                messages = [m["message"] for m in scan_matches({path: bads[0]}) if m["ruleId"] == rule]
+                messages = [message for hit, message in findings(path, bads[0]) if hit == rule]
                 self.assertTrue(messages)
                 for message in messages:
                     self.assertRegex(message, r"(?:^|[.] )(Move|Return|Put|Take|Pass|Call|Import) ")
