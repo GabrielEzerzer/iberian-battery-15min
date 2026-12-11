@@ -331,6 +331,7 @@ def price_agreement(q: pd.DataFrame) -> dict:
 def _write_all(files: dict[Path, Callable[[Path], object]]) -> None:
     part = {p: p.with_name(p.name + ".part") for p in files}
     prev = {p: p.with_name(p.name + ".prev") for p in files}
+    new = {p: p.with_name(p.name + ".new") for p in files}
     killed_before_done = any(t.exists() for t in part.values())
     for p, old in prev.items():
         if not old.exists():
@@ -339,10 +340,20 @@ def _write_all(files: dict[Path, Callable[[Path], object]]) -> None:
             old.replace(p)
         else:
             old.unlink()
-    moved, placed = [], []
+    for p, marker in new.items():
+        if not marker.exists():
+            continue
+        if killed_before_done:
+            p.unlink(missing_ok=True)
+        marker.unlink()
+    moved, placed, marked = [], [], []
     try:
         for p, write in files.items():
             write(part[p])
+        for p in files:
+            if not p.exists():
+                new[p].touch()
+                marked.append(p)
         for p in files:
             if p.exists():
                 try:
@@ -364,7 +375,12 @@ def _write_all(files: dict[Path, Callable[[Path], object]]) -> None:
             prev[p].replace(p)
         for t in part.values():
             t.unlink(missing_ok=True)
+        for p in marked:
+            new[p].unlink()
         raise
+    for p in marked:
+        with contextlib.suppress(OSError):
+            new[p].unlink()
     for p in moved:
         with contextlib.suppress(OSError):
             prev[p].unlink()

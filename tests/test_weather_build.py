@@ -298,6 +298,15 @@ def test_latest_run_matches_the_previous_day2_construction():
     assert weather.latest_run(utc(2026, 11, 4, 23)) == utc(2026, 11, 3, 0), between_grid_points
 
 
+def test_radiation_on_the_grid_draws_on_the_point_six_hours_later():
+    row_reads_radiation_labelled_00_utc = utc(2026, 11, 3, 23)
+    assert weather.hour_run(row_reads_radiation_labelled_00_utc) == utc(2026, 11, 2, 6), (
+        "an hourly mean on the 3-hourly grid is interpolated from points up to 6 h later, "
+        "and the point at 06 UTC comes from the 06 UTC run two days before"
+    )
+    assert weather.hour_run(utc(2026, 11, 3, 22)) == utc(2026, 11, 2, 0)
+
+
 @pytest.mark.parametrize(
     "day, last_hour, deadline",
     [

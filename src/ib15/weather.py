@@ -100,8 +100,12 @@ def bid_deadline(day: date) -> datetime:
     return datetime(d.year, d.month, d.day, 12, tzinfo=MADRID).astimezone(UTC)
 
 
+def radiation_run(label: datetime, lead_days: int = LEAD_DAYS) -> datetime:
+    return _floor(_floor(label, 3) + timedelta(hours=6) - timedelta(days=lead_days), 6)
+
+
 def hour_run(hour: datetime, lead_days: int = LEAD_DAYS) -> datetime:
-    return max(latest_run(hour, lead_days), latest_run(hour + timedelta(hours=1), lead_days))
+    return max(latest_run(hour, lead_days), radiation_run(hour + timedelta(hours=1), lead_days))
 
 
 def issued_before_bid(hour: datetime, day: date, lead_days: int = LEAD_DAYS) -> bool:
