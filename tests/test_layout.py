@@ -2,7 +2,7 @@ import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-TOP_LEVEL_FOLDERS = (".github", "setup", "src", "tests")
+TOP_LEVEL_FOLDERS = (".github", "docs", "setup", "src", "tests")
 TOP_LEVEL_FILES = (
     ".gitattributes",
     ".gitignore",

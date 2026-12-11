@@ -1,6 +1,7 @@
 import errno
 import json
 import math
+import subprocess
 import sys
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
@@ -467,6 +468,41 @@ def test_files_left_by_a_killed_run_neither_block_nor_become_the_result(
 
     leave(leftovers)
     _write_all({a: write("newest a"), b: write("newest b")})
+    assert files_in(tmp_path) == {"a": b"newest a", "b": b"newest b"}
+
+
+KILL_BEFORE_PLACING_B = """
+import os, sys
+from pathlib import Path
+from ib15.battery import _write_all
+real_replace = Path.replace
+def replace(self, target):
+    if self.name == "b.part":
+        os._exit(9)
+    return real_replace(self, target)
+Path.replace = replace
+folder = Path(sys.argv[1])
+write = {name: lambda t, name=name: t.write_text("new " + name) for name in "ab"}
+_write_all({folder / name: write[name] for name in "ab"})
+"""
+
+
+def test_a_killed_run_leaves_no_new_file_that_had_no_previous_version(tmp_path):
+    a, b = tmp_path / "a", tmp_path / "b"
+    b.write_text("old b")
+    killed = subprocess.run([sys.executable, "-c", KILL_BEFORE_PLACING_B, str(tmp_path)])
+    assert killed.returncode == 9
+    assert a.read_text() == "new a" and (tmp_path / "b.prev").exists()
+
+    def fail(t):
+        raise OSError("disk full")
+
+    with pytest.raises(OSError, match="disk full"):
+        _write_all({a: lambda t: t.write_text("newest a"), b: fail})
+    assert files_in(tmp_path) == {"b": b"old b"}, (
+        "a had no previous version and the killed run put it in place before b"
+    )
+    _write_all({a: lambda t: t.write_text("newest a"), b: lambda t: t.write_text("newest b")})
     assert files_in(tmp_path) == {"a": b"newest a", "b": b"newest b"}
 
 
