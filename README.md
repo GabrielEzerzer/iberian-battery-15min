@@ -53,7 +53,7 @@ uv run ib15 eda
 uv run ib15 forecast
 ```
 
-Each command records its settings and the git commit in a meta file, and the bootstrap seed is fixed, so the intervals reproduce exactly. OMIE serves only the latest version of a day's file and Open-Meteo serves its own archive, so a later download can differ where either republishes. `uv run pytest` runs the tests offline.
+Each build and analysis command records its settings and the git commit in a meta file, and the bootstrap seed is fixed, so the intervals reproduce exactly. OMIE serves only the latest version of a day's file and Open-Meteo serves its own archive, so a later download can differ where either republishes. `uv run pytest` runs the tests offline.
 
 ## Limits
 

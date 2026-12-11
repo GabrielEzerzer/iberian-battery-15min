@@ -1,5 +1,5 @@
 # Perfect-foresight battery arbitrage value on the day-ahead prices, at 15-minute and hourly
-# resolution. The linear programme is set out in the README, "Method notes".
+# resolution. The linear programme is set out in docs/method.md, "Method notes".
 import contextlib
 import json
 import math
