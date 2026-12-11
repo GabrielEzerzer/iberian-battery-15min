@@ -15,7 +15,7 @@ Test, run on 2026-12-11. For Madrid, Sevilla, Lugo and Barcelona, over 20 to 22 
 | its own run, the latest at least 48 h older | 44 | 0.4 | 1.9 |
 | the run behind the label L | 44 | 1.8 | 8.9 |
 
-Values are rounded to whole W/m², so the first row is within rounding. The radiation value at a grid label draws on the point 6 h later, which comes from a run 6 hours newer when the label is 00, 06, 12 or 18 UTC.
+Values are rounded to whole W/m², so the first row is within rounding. The radiation value at a grid label draws on the point 6 h later, which comes from a run 6 hours newer than the label's own. Only at 00, 06, 12 or 18 UTC is that run newer than the one the row's temperature already uses.
 
 Effect on the bid-time check: on the dataset's 9,697 delivery hours, counting the later point changes the newest run behind 1,616 hours, all with radiation labelled 00, 06, 12 or 18 UTC. It does not change the newest run used for any delivery day, the 00 UTC run of D-1, or the smallest margin before the bid deadline, 2.0 hours. `weather.hour_run` now counts the later point.
 
