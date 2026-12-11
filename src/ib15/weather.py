@@ -1,5 +1,5 @@
 # Archived weather forecasts from Open-Meteo's Previous Runs API, as issued before the bid.
-# The evidence for the bid-time rule and the radiation label is in the README, "Method notes".
+# The evidence for the bid-time rule and the radiation label is in docs/method.md, "Method notes".
 import json
 import math
 import re
