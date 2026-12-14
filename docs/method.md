@@ -2,6 +2,19 @@
 
 What each `ib15` command does, the files it writes and the facts behind the code.
 
+## Overview
+
+The data are OMIE's day-ahead marginal prices (the daily `marginalpdbc` files) and ECMWF IFS 0.25° weather forecasts from Open-Meteo's archive of past runs (the Previous Runs API). Nothing else is downloaded.
+
+- **Prices.** `ib15 download omie` fetches each day's file unchanged; `ib15 build` validates every file (period counts, duplicates, gaps, versions) and writes the 15-minute series, 38,788 quarter-hours with none missing. The hourly benchmark is the mean of each hour's four quarter-hours, not a price OMIE published. [docs/method.md](#price-dataset)
+- **Weather.** Temperature, 100 m wind speed and shortwave radiation at ten points in mainland Spain, at Open-Meteo's two-day lead. `ib15 build weather` checks that every value used for a delivery day comes from a model run public before 12:00 Madrid time on the day before; the smallest margin is 2.0 hours. [docs/method.md](#weather-forecasts)
+- **Battery.** One linear programme per day and resolution, solved with HiGHS. The hourly schedule holds one power per hour, so it earns the same at the four quarter-hour prices as at their mean, and the perfect-foresight uplift cannot be negative. Checks without wear cost, with a two-cycle cap, at wear costs from 0 to 40 EUR/MWh, and on the Portuguese price. [docs/method.md](#perfect-foresight-battery-value)
+- **Forecasts.** A naive forecast (same quarter-hour a day or a week earlier), a regression per hour of the day on lagged prices and calendar dummies, and the same regression with national mean weather forecasts. Each day's forecast uses prices up to the day before and weather forecasts issued before the bid. The battery plans on the forecast and is paid the actual prices. [docs/method.md](#forecast)
+- **Uncertainty.** Circular moving-block bootstrap over days, 7-day blocks, 10,000 resamples, fixed seed; every percentage is a ratio of sums, and all models are resampled on the same days. [docs/method.md](#perfect-foresight-battery-value)
+- **Checks.** The radiation interpolation window against single model runs, and the effect of carrying energy across midnight. [docs/checks.md](checks.md)
+
+Each build and analysis command records its settings and the git commit in a meta file, and the bootstrap seed is fixed, so the intervals reproduce exactly. OMIE serves only the latest version of a day's file and Open-Meteo serves its own archive, so a later download can differ where either republishes.
+
 ## Price dataset
 
 The `ib15` package downloads OMIE's day-ahead marginal price files and builds the price dataset. It covers delivery days from 1 October 2025, the first day of 15-minute day-ahead prices.
@@ -117,6 +130,18 @@ It checks every input before it writes anything. It stops with an error if `pric
 - `forecast_window_sensitivity.csv`: a check of the 56-day window. The `expert` and `expert_weather` models are refitted on windows of 28, 56 and 112 days and all compared on the same days: the days the 112-day window can forecast, from the 120th day of the dataset. Perfect foresight is computed on those days too. Per duration, model and window it gives the number of days, the mean absolute 15-minute error, the net value as a percentage of perfect foresight at 15 minutes and at the hourly resolution, and the 15-minute uplift in EUR/MW a day and as a percentage of the perfect-foresight uplift. The 56-day rows differ from the main results only because they cover fewer days. With 28 days, each hour's regression estimates 13 coefficients (15 with weather, besides the two radiation coefficients shared by all hours) from 112 rows, so its forecasts are noisier, and noise in the within-hour shape costs more at 15 minutes than at the hourly resolution, where four forecasts are averaged. The main results stay at 56 days, on their own evaluation days, because that window was fixed before any result was seen. On the common days the 112-day window has the lower error and the higher capture at both resolutions for both models and every duration, so the 56-day capture is not the best these models can do. Its uplift is not higher in every case.
 - `fig_example_day.png` and `.pdf`: one evaluation day that shows the method, in the style of the exploratory figures. The day is the evaluation day with the median perfect-foresight net uplift of the 1-hour battery (`main` specification, 15-minute minus hourly net value), picked by that rule in the code (ties go by date; with an even number of days, the lower of the two middle days). The top panel shows the day's actual 15-minute prices, their hourly means and the `expert_weather` 15-minute forecast; the bottom panel shows the net power (discharge minus charge, MW) of the 1-hour battery's perfect-foresight 15-minute and hourly schedules. Both use local Madrid time. The chosen date is in `forecast_meta.json`.
 - `forecast_meta.json`: the timing rule, the window, each model's regressors (for `expert_weather`, those with a coefficient per hour and those shared by all hours), the estimation method, the definition of the radiation change, the holiday rule, dates and sources, the evaluation dates and count, the Diebold–Mariano settings and the lags of its check, the windows and evaluation dates of the window check, the bootstrap settings, the definitions of the daily Kendall tau and of the regret correlations, the battery specification, the date and rule of the example day, the forecast and solve times and the git commit.
+
+### Forecast results
+
+Planning on a forecast and paid the actual prices, the 15-minute plan still earns more than the hourly plan. Over the 341 days from 3 December 2025, with regressions refitted daily on the previous 56 days:
+
+| Battery | Perfect foresight | Naive forecast | Regression | Regression with weather |
+|---|---|---|---|---|
+| 1 h | 4.88 | 2.93 (60%) | 2.01 (41%) | 2.19 (45%) |
+| 2 h | 6.81 | 3.55 (52%) | 3.52 (52%) | 4.29 (63%) |
+| 4 h | 9.29 | 6.09 (66%) | 6.41 (69%) | 6.26 (67%) |
+
+Uplift in EUR per MW a day, with its share of the perfect-foresight uplift on the same days in brackets. Every forecast uplift's 95% interval excludes zero. The regressions cut the mean absolute error of the 15-minute price from 23.70 EUR/MWh (naive) to 18.35, and to 16.62 with weather, but do not consistently keep more of the uplift.
 
 ## Method notes
 

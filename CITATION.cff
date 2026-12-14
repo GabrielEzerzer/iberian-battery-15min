@@ -20,3 +20,14 @@ keywords:
   - 15-minute prices
   - OMIE
   - price forecasting
+preferred-citation:
+  type: article
+  title: "What 15-minute prices are worth to a battery in Spain"
+  authors:
+    - family-names: Ezerzer
+      given-names: Gabriel
+  doi: "10.5281/zenodo.25092016"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25091849"
+    description: "Data and code archive"
