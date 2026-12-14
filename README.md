@@ -6,8 +6,9 @@ battery's best schedule on the 15-minute prices against its best schedule with p
 within each hour.
 
 With perfect foresight, a 1-hour battery earns 5.1% more at 15 minutes, a 4-hour battery 2.9% more.
-Planning on forecasts made from public data at bid time, the 15-minute plan still earns 2.0 to 6.4
-EUR per MW a day more, 41% to 69% of the perfect-foresight difference.
+Planning on forecasts made from public data at bid time, over the 341 days from 3 December 2025,
+the 15-minute plan still earns 2.0 to 6.4 EUR per MW a day more, 41% to 69% of the
+perfect-foresight difference.
 
 Paper: [doi:10.5281/zenodo.25092016](https://doi.org/10.5281/zenodo.25092016) · data and code:
 [doi:10.5281/zenodo.25091849](https://doi.org/10.5281/zenodo.25091849)
@@ -23,7 +24,8 @@ one cannot.
 
 404 delivery days, 1 October 2025 to 8 November 2026, with perfect foresight. The battery has 1 MW
 of power, 88% round-trip efficiency, a wear cost of 20 EUR per MWh discharged, and starts and ends
-each day empty. Values are net of wear; brackets hold 95% intervals from a 7-day block bootstrap
+each day empty. Values are net of wear, in thousand EUR per MW over the whole sample; uplift is the
+15-minute value minus the hourly value. Brackets hold 95% intervals from a 7-day block bootstrap
 over days.
 
 | Battery | 15-minute, kEUR/MW | Hourly, kEUR/MW | Uplift, EUR/MW a day | Uplift, % of hourly |
@@ -69,12 +71,12 @@ so a later download can differ. `uv run pytest` runs the tests offline.
 
 - Day-ahead arbitrage only: no intraday or balancing markets, no network tariffs or market fees.
 - The battery is a price taker, and each day starts and ends empty. Carrying energy across midnight
-  raises the uplift by at most 0.29 EUR/MW a day ([docs/checks.md](docs/checks.md#carrying-energy-across-midnight)).
+  with the next day known raises the uplift by at most 0.29 EUR/MW a day ([docs/checks.md](docs/checks.md#carrying-energy-across-midnight)).
 - The uplift is the value of finer dispatch at the observed prices, not the causal effect of the
   reform: prices would have differed under hourly products.
 - 404 days, with prices rising from July 2026; the intervals do not cover a change in the market.
-- The forecasts are simple, and the share of the uplift they keep moves strongly with the training
-  window (28, 56 or 112 days).
+- The forecasts are simple and the battery commits to their schedule; the share of the uplift they
+  keep moves strongly with the training window (28, 56 or 112 days).
 
 ## Licence and citation
 
